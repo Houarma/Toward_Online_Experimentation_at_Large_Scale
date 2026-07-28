@@ -4,8 +4,7 @@
 > reduction, and statistical-test selection for large-scale online
 > randomized controlled experiments (A/B tests).
 
-**Author:** Haphiz Ouarma — Data Science & Cloud Computing Engineering,
-École Nationale des Sciences Appliquées d'Oujda (ENSAO), Morocco.
+**Author:** Haphiz Ouarma — Data Science & Cloud Computing Engineering.
 
 [GitHub](https://github.com/Houarma) ·
 [Medium](https://medium.com/@ouarmahaphiz02) ·
