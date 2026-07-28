@@ -1,0 +1,171 @@
+%=============================================================
+%  Medium-ready version of
+%  "Toward Online Experimentation at Large Scale"
+%  Single column, reader-friendly typography, with a
+%  publishing guide (titles, subtitle, TOC, tags, style tips)
+%  followed by the full English article.
+%  Compile from this folder:  latexmk -pdf medium_article.tex
+%=============================================================
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage[scaled=0.95]{helvet}
+\usepackage{microtype}
+\usepackage{amsmath, amssymb, bm}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[a4paper, top=2.4cm, bottom=2.6cm, left=3.2cm, right=3.2cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+
+% --- Medium-like headings: big bold sans-serif ---
+\usepackage{titlesec}
+\titleformat{\section}
+  {\normalfont\sffamily\LARGE\bfseries}{}{0em}{}
+\titleformat{\subsection}
+  {\normalfont\sffamily\Large\bfseries}{}{0em}{}
+\titleformat{\subsubsection}
+  {\normalfont\sffamily\large\bfseries}{}{0em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.6em}
+\titlespacing*{\subsection}{0pt}{1.2em}{0.4em}
+\setcounter{secnumdepth}{0} % Medium articles are not numbered
+
+\usepackage[font=it,labelformat=empty,justification=centering]{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\usepackage{enumitem}
+
+% --- Pull-quote environment (Medium style) ---
+\newenvironment{pullquote}
+  {\begin{center}\begin{minipage}{0.86\textwidth}
+   \itshape\large\centering}
+  {\end{minipage}\end{center}\vspace{0.5em}}
+
+% --- Figure placeholder macro (same interface as main.tex) ---
+\newcommand{\figplaceholder}[3]{%
+\begin{figure}[H]
+  \centering
+  \fbox{\parbox[c][6.5cm][c]{0.9\textwidth}{\centering
+    \textbf{[\,IMAGE TO INSERT ON MEDIUM\,]}\\[6pt]
+    \small\itshape #3\\[6pt]
+    \small\texttt{\detokenize{#1}.png}}}
+  \caption{#2}
+\end{figure}}
+
+\begin{document}
+
+% =========================================================
+%  PART A — MEDIUM PUBLISHING GUIDE
+% =========================================================
+\begin{titlepage}
+\centering
+{\sffamily\bfseries\Huge Toward Online Experimentation\\[4pt] at Large Scale\par}
+\vspace{0.8cm}
+{\sffamily\Large Medium-ready English edition\par}
+\vspace{0.4cm}
+{\large Haphiz Ouarma\par}
+\vspace{0.3cm}
+{\small\texttt{github.com/Houarma} \;\textbar\; \texttt{medium.com/@ouarmahaphiz02} \;\textbar\; \texttt{linkedin.com/in/haphiz-ouarma-882670301}\par}
+\vfill
+{\itshape This document contains: (A) a publishing guide for Medium ---
+recommended title, subtitle, table of contents, tags, and presentation
+style --- and (B) the full English translation of the article, faithful to
+the original French version.\par}
+\vspace{1cm}
+{\small Article content licensed under CC BY 4.0 --- attribution required.}
+\end{titlepage}
+
+\section{Part A --- How to present this article on Medium}
+
+\subsection{Recommended title \& subtitle}
+
+\textbf{Main title (H1):}
+\begin{quote}
+\sffamily\bfseries\large Toward Online Experimentation at Large Scale
+\end{quote}
+
+\textbf{Subtitle (the gray line under the title --- crucial on Medium):}
+\begin{quote}
+\itshape What six months inside the A/B-testing literature of Microsoft,
+Netflix, and DoorDash taught me about variance, sensitivity, and choosing
+the right statistical test.
+\end{quote}
+
+\textbf{Alternative titles} (Medium rewards concrete, curiosity-driven
+titles; A/B test your own title!):
+\begin{itemize}[leftmargin=1.4em]
+  \item ``Your A/B Test Is Probably Underestimating Its Variance ---
+        Here's How the Big Tech Companies Fix It''
+  \item ``The Delta Method, CUPED, and the Art of Detecting Tiny Effects''
+  \item ``A Practitioner's Tour of Large-Scale Online Experimentation''
+\end{itemize}
+
+\subsection{Suggested table of contents}
+Medium has no native TOC; place this as a short bulleted list right after
+the introduction, with anchor-style phrasing:
+\begin{enumerate}[leftmargin=1.6em]
+  \item Measuring change: treatment vs.\ control
+  \item Variance estimation \& confidence intervals
+        (the Delta Method) 
+  \item Variance reduction: stratification, post-stratification,
+        CUPED, CUPAC
+  \item Choosing the right statistical test (t-test, Mann--Whitney,
+        Bootstrap \& friends)
+  \item Perspectives: toward autonomous experimentation for AI systems
+\end{enumerate}
+
+\subsection{Presentation \& style guidelines}
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Section headers:} use Medium's ``Big header'' (T\,T large)
+        for the five main sections and ``Small header'' for subsections;
+        do not number them --- Medium style is unnumbered.
+  \item \textbf{Equations:} Medium does not render LaTeX. Export each
+        equation of this document as a PNG (white background, $\sim$2x
+        resolution) and insert it as a centered image, or use Unicode
+        for the simplest ones.
+  \item \textbf{Pull quotes:} put the Deming quote and the ``there is no
+        miracle statistical test'' sentence in Medium's large-quote style
+        --- they are the shareable lines of the piece.
+  \item \textbf{Images:} a strong cover image (e.g., a dashboard or a
+        two-curve power plot) is what appears in previews; add
+        \emph{alt text} to every figure for accessibility.
+  \item \textbf{Length \& rhythm:} the article reads at $\sim$20 minutes;
+        keep paragraphs short (3--5 lines) on Medium, and bold the key
+        takeaway sentence of each section.
+  \item \textbf{Tags (max 5):} \texttt{A/B Testing}, \texttt{Data
+        Science}, \texttt{Statistics}, \texttt{Experimentation},
+        \texttt{Causal Inference}.
+  \item \textbf{Footer:} end with the license note ``\,\copyright\ Haphiz
+        Ouarma --- CC BY 4.0. Free to share and adapt with attribution\,''
+        and a link to the GitHub repository:
+        \url{https://github.com/Houarma/online-experimentation-paper}.
+\end{itemize}
+
+\clearpage
+
+% =========================================================
+%  PART B — THE ARTICLE (full English translation)
+% =========================================================
+\begin{center}
+{\sffamily\bfseries\Huge Toward Online Experimentation\\[4pt] at Large Scale\par}
+\vspace{0.5em}
+{\itshape\large What six months inside the A/B-testing literature of
+Microsoft, Netflix, and DoorDash taught me about variance, sensitivity,
+and choosing the right statistical test.\par}
+\vspace{0.5em}
+{\large Haphiz Ouarma \;---\; \texttt{medium.com/@ouarmahaphiz02}\par}
+\end{center}
+\vspace{1em}
+
+\input{../sections/introduction}
+\input{../sections/variance_estimation}
+\input{../sections/variance_reduction}
+\input{../sections/statistical_tests}
+\input{../sections/conclusion}
+
+\bibliographystyle{abbrv}
+\bibliography{../references}
+
+\end{document}

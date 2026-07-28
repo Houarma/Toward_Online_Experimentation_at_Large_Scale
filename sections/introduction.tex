@@ -1,0 +1,52 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Over the past six months, my work and research have focused heavily on online
+randomized controlled experiments, commonly called \emph{A/B tests} in the
+jargon of data analysts. An A/B test is quite simply the act of comparing
+several variants of the same variable and estimating which of the variants is
+the most effective. As an example, we might want to compare two different
+versions of a ``See more'' button designed for our website, and observe which
+one receives more clicks from our users in order to make the best choice. As
+simple as it may seem, the method has application domains far vaster than you
+might imagine---believe me. It remains the most widely used scientific method
+today for data-driven decision making and for the search for causality,
+through the tracking of metrics and aggregates tied to key performance
+indicators (KPIs). As W. Edwards Deming is often quoted:
+
+\begin{quote}
+\itshape ``Without data, you're just another person with an opinion.''
+\end{quote}
+
+A/B tests are used extensively by large organizations such as Google,
+Microsoft, Netflix, and Amazon to improve service quality, user experience,
+the choice of recommender systems, and much more \cite{kohavi2013online}.
+These organizations run thousands of experiments every year and strive to
+stay at the heart of innovation. My research led me to consult a wide range
+of scientific publications and practical guides on the subject, which I will
+gladly summarize here while sharing my own views and perspectives---views
+that remain, of course, mine alone, always within an academic framework and a
+pursuit of knowledge. And since, in Herbert Spencer's words, ``science is
+organized knowledge,'' this article is organized around the following points:
+
+\begin{enumerate}
+  \item Variance estimation and confidence-interval construction;
+  \item Variance reduction methods;
+  \item Choosing the most appropriate statistical test;
+  \item Perspectives and conclusions.
+\end{enumerate}
+
+\subsection{Measuring Change}
+\label{sec:measuring-change}
+
+Measuring change is a recurring theme in applied data science. How, then, can
+we effectively determine that an observed improvement in our indicators is
+not due to chance but to the change we introduced in our product? Is it our
+new button, our new user experience, or our new recommendation algorithm that
+is driving up user engagement, retention, or sales---or is it simply due to
+randomness? To verify this, we generate two distinct groups (treatment and
+control), neither influencing the other. The treatment group receives the new
+modification (e.g., the new button), while the control group keeps the
+current experience (e.g., the existing button). We then observe how our users
+behave in response to this change (e.g., the number of user clicks during the
+test period).

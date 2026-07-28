@@ -1,0 +1,128 @@
+%=============================================================
+%  Toward Online Experimentation at Large Scale
+%  Author: Haphiz Ouarma
+%  Style: classic two-column conference layout (KDD-like),
+%  Times typography, numbered sections in caps.
+%  Compile:  pdflatex main.tex ; bibtex main ; pdflatex x2
+%  or simply: latexmk -pdf main.tex
+%=============================================================
+\documentclass[10pt,twocolumn]{article}
+
+% ---------- Typography (Times text + math, KDD-like) ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx} % Times text + math (newtx not available in this distro)
+\usepackage[scaled=0.92]{helvet}
+\usepackage{courier}
+\usepackage{microtype}
+
+% ---------- Page geometry close to ACM proceedings ----------
+\usepackage[letterpaper,
+            top=1in, bottom=1.1in,
+            left=0.75in, right=0.75in,
+            columnsep=0.33in]{geometry}
+
+% ---------- Math / graphics / tables ----------
+\usepackage{amsmath, amssymb, amsfonts, bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+
+% ---------- Section headings: bold, numbered, caps (KDD look) ----------
+\usepackage{titlesec}
+\titleformat{\section}
+  {\normalfont\large\bfseries}
+  {\thesection.}{0.6em}{\MakeUppercase}
+\titleformat{\subsection}
+  {\normalfont\normalsize\bfseries\itshape}
+  {\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\itshape}
+  {\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.2em}{0.6em}
+\titlespacing*{\subsection}{0pt}{1.0em}{0.4em}
+
+% ---------- Captions ----------
+\usepackage[font=bf,labelsep=colon,justification=centering]{caption}
+
+% ---------- Hyperlinks (kept discreet, print-friendly) ----------
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+% ---------- Figure placeholder macro ----------
+% Usage: \figplaceholder{fig:label}{Caption text}{Instructions for the image}
+\newcommand{\figplaceholder}[3]{%
+\begin{figure}[t]
+  \centering
+  \fbox{\parbox[c][5.2cm][c]{0.94\columnwidth}{\centering
+    \textbf{[\,FIGURE TO INSERT MANUALLY\,]}\\[4pt]
+    \small\itshape #3\\[4pt]
+    \small\texttt{figures/\detokenize{#1}.png}}}
+  \caption{#2}
+  \label{fig:#1}
+\end{figure}}
+
+% ---------- Title block ----------
+\title{\LARGE\bfseries Toward Online Experimentation at Large Scale}
+
+\author{%
+\begin{tabular}{c}
+{\large Haphiz Ouarma}\\
+Data Science \& Cloud Computing Engineering\\
+\\
+\small\texttt{github.com/Houarma} \;\textbar\;
+\texttt{medium.com/@ouarmahaphiz02}\\
+\small\texttt{linkedin.com/in/haphiz-ouarma-882670301}
+\end{tabular}}
+
+\date{}
+
+% ---------- Abstract environment tuned to conference style ----------
+\renewcommand{\abstractname}{\large ABSTRACT}
+
+\begin{document}
+
+\twocolumn[
+  \begin{@twocolumnfalse}
+    \maketitle
+    \vspace{-1.5em}
+  \end{@twocolumnfalse}
+]
+
+\begin{abstract}
+\noindent
+Online randomized controlled experiments---commonly known as A/B tests---have
+become the most widely used scientific method for data-driven decision making
+in the technology industry. This article synthesizes six months of study of
+the practitioner and research literature on large-scale online
+experimentation. It covers three core topics: (i) correct variance estimation
+and confidence-interval construction when the randomization unit differs from
+the analysis unit, with a focus on the Delta Method; (ii) variance reduction
+techniques---stratification, post-stratification, CUPED, and the more recent
+CUPAC---that increase the sensitivity of experiments while reducing sample
+sizes and experiment duration; and (iii) the choice of the most appropriate
+statistical test (t-test, Mann--Whitney, Bootstrap, Bucketization,
+Linearization, Delta Method) as a function of data skewness, metric type, and
+computational constraints. The article closes with open perspectives on the
+automation of experimentation in the era of large language models. It is
+written to remain accessible to a broad audience while staying faithful to
+the underlying scientific literature.
+\end{abstract}
+
+\vspace{0.8em}
+\noindent\textbf{Keywords:} Controlled experiment; A/B testing; Variance
+reduction; Delta Method; CUPED; Statistical tests; Sensitivity
+\vspace{1.2em}
+
+% ================== BODY ==================
+\input{sections/introduction}
+\input{sections/variance_estimation}
+\input{sections/variance_reduction}
+\input{sections/statistical_tests}
+\input{sections/conclusion}
+
+% ================== REFERENCES ==================
+\bibliographystyle{abbrv}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,221 @@
+\section{Variance Estimation and Confidence-Interval Construction}
+\label{sec:variance-estimation}
+
+Let $X_1,\dots,X_n$ be the $n$ observations of the control group and
+$Y_1,\dots,Y_m$ the $m$ observations of the treatment group. Suppose these
+observations are independent and identically distributed (i.i.d.). Define
+\[
+\bar{X} \;=\; \frac{1}{n}\sum_{i=1}^{n} X_i,
+\qquad
+\bar{Y} \;=\; \frac{1}{m}\sum_{i=1}^{m} Y_i,
+\]
+the respective sample means of the control and treatment groups. We know that
+$\bar{X}$ and $\bar{Y}$ are estimates of the true means $\mu_x$ and $\mu_y$.
+We can therefore estimate the Average Treatment Effect,
+$\mathrm{ATE} = \delta = \mu_y - \mu_x$, by
+$\widehat{\mathrm{ATE}} = \hat{\delta} = \bar{Y} - \bar{X}$. Since
+$\bar{X} \approx \mathcal{N}(\mu_x, \sigma_x^2/n)$ and
+$\bar{Y} \approx \mathcal{N}(\mu_y, \sigma_y^2/m)$ by the Central Limit
+Theorem (CLT), it follows that
+$\hat{\delta} \approx \mathcal{N}\!\big(\mu_y-\mu_x,\;
+\mathrm{Var}(\hat{\delta})\big)$. Consequently,
+$\mathbb{E}[\hat{\delta}] = \mu_y - \mu_x$ and the variance is defined as
+\begin{equation}
+\mathrm{Var}(\hat{\delta})
+  \;=\; \mathrm{Var}(\bar{Y}) + \mathrm{Var}(\bar{X})
+        \;-\; 2\,\mathrm{Cov}(\bar{Y},\bar{X}).
+\label{eq:var-delta-general}
+\end{equation}
+Since the treatment and control groups are independent,
+$\mathrm{Cov}(\bar{Y},\bar{X}) = 0$, hence
+\begin{equation}
+\mathrm{Var}(\hat{\delta})
+  \;=\; \mathrm{Var}(\bar{Y}) + \mathrm{Var}(\bar{X}),
+\label{eq:var-delta-indep}
+\end{equation}
+and since $\mathrm{Var}(\bar{X}) = \sigma_x^2/n$ and
+$\mathrm{Var}(\bar{Y}) = \sigma_y^2/m$, we obtain
+\begin{equation}
+\mathrm{Var}(\hat{\delta})
+  \;=\; \frac{\sigma_y^2}{m} + \frac{\sigma_x^2}{n}.
+\label{eq:var-delta-final}
+\end{equation}
+
+End of story. Unfortunately, as simple as it may seem, this expression is of
+theoretical interest only, because in practice it is rare to obtain i.i.d.\
+observations: the CLT no longer applies once the independence assumption is
+rejected. This is explained by the fact that observations are strongly
+correlated within users, or \emph{clusters}. This creates a variance problem:
+the expression above becomes wrong, and we underestimate the variance. Such
+situations typically arise in A/B tests where the \emph{randomization unit}
+is very often different from the \emph{analysis unit}. As an example, page
+views (analysis unit) are strongly correlated within each user (randomization
+unit), because a more active user will generally view more pages than a less
+active one. How, then, do we solve this problem in order to estimate the
+variance?
+
+\subsection{Decoding Cluster Randomization}
+\label{sec:cluster-randomization}
+
+To answer this question, we use a highly innovative application of a method
+called the \emph{Delta Method}, developed by the Microsoft team and explained
+in one of their research papers, ``Applying the Delta Method in Metric
+Analytics: A Practical Guide with Novel Ideas'' \cite{deng2018delta}. In
+online experimentation, we collect information from the same user $i$ over
+different time intervals; that user then constitutes a cluster containing
+$N_i$ observations. Recall that, as mentioned above, these observations
+depend on the user in question and differ from one user to another.
+
+We again consider two average metrics corresponding to the treatment and
+control groups, assumed independent. Without loss of generality, we focus
+only on the treatment group, composed of $K$ clusters. For $i = 1,\dots,K$,
+the $i$-th cluster contains $N_i$ observations $Y_{ij}$ at the
+analysis-unit level, where $j = 1,\dots,N_i$. The corresponding average
+metric is defined by
+\begin{equation}
+\bar{Y} \;=\;
+  \frac{\sum_{i=1}^{K}\sum_{j=1}^{N_i} Y_{ij}}
+       {\sum_{i=1}^{K} N_i}.
+\label{eq:cluster-mean}
+\end{equation}
+We assume that, within each cluster, the observations $Y_{ij}$ are i.i.d.\
+with mean $\mu_i$ and variance $\sigma_i^2$. We also assume that, across
+clusters, the triplets $(\mu_i, \sigma_i, N_i)$ are themselves i.i.d. The
+subtlety is that $\bar{Y}$ is \emph{not} the mean of i.i.d.\ variables:
+if we combine the observations of users $i$ and $j$, they are not i.i.d.,
+because they depend strongly on the type of user, and the observations can
+therefore differ markedly.
+
+Under certain strict assumptions, closed-form solutions exist for this
+problem, which I would qualify as \emph{naive methods}. These naive methods
+rest on assumptions that are most often violated (e.g., $N_i = m$,
+$\sigma_i^2 = \sigma^2$); they are therefore of theoretical interest only.
+Another common approach is the \emph{mixed-effects model}, also called
+multilevel or hierarchical regression, in which $Y_{ij}$ depends on $\mu_i$
+and $\sigma_i^2$, while the parameters themselves follow a ``higher-order''
+distribution. In this framework, we can estimate the treatment effect as the
+``fixed'' effect for the treatment-indicator term. But this requires a method
+to infer the distribution of these parameters, such as Markov Chain Monte
+Carlo (MCMC), which demands substantial computational power on big data.
+
+An efficient alternative is the Delta Method, and it can be applied through a
+simple rewriting of $\bar{Y}$. Starting from
+Equation~\eqref{eq:cluster-mean}, define
+$S_i = \sum_{j=1}^{N_i} Y_{ij}$, i.e., the sum of the observations belonging
+to the $i$-th cluster. Dividing numerator and denominator by $K$, the number
+of clusters, we obtain
+\begin{equation}
+\bar{Y} \;=\;
+  \frac{\tfrac{1}{K}\sum_{i=1}^{K} S_i}
+       {\tfrac{1}{K}\sum_{i=1}^{K} N_i}
+  \;=\; \frac{\bar{S}}{\bar{N}}.
+\label{eq:ratio-of-means}
+\end{equation}
+The CLT can therefore be applied to the means $\bar{S}$ and $\bar{N}$,
+because they account for the clusters: as mentioned earlier, within each
+cluster the observations $Y_{ij}$ are i.i.d., and across clusters the
+triplets $(\mu_i,\sigma_i,N_i)$ are i.i.d.\ as well. Applying the Delta
+Method to this ratio, the variance can then be estimated by a simple
+formula:
+\begin{equation}
+\mathrm{Var}(\bar{Y})
+\;\approx\;
+\frac{1}{K\,\bar{N}^{2}}
+\left[
+\widehat{\mathrm{Var}}(S)
+\;-\; 2\,\frac{\bar{S}}{\bar{N}}\,\widehat{\mathrm{Cov}}(S,N)
+\;+\; \frac{\bar{S}^{2}}{\bar{N}^{2}}\,\widehat{\mathrm{Var}}(N)
+\right].
+\label{eq:delta-cluster-variance}
+\end{equation}
+The Delta Method offers better performance than mixed-effects models because
+it requires less computation on big data, and it does not impose the strict,
+easily violated assumptions of the naive methods. \emph{Now} we may speak of
+the end of the story.
+
+\subsection{Confidence-Interval Construction}
+\label{sec:confidence-intervals}
+
+In this section we first lay the groundwork: rather than estimating the
+average treatment effect $\Delta = \mu_y - \mu_x$, we now turn to the
+\emph{percentage change}
+\[
+\Delta\% \;=\; \frac{\mu_y - \mu_x}{\mu_x},
+\qquad
+\widehat{\Delta\%} \;=\; \frac{\bar{Y}-\bar{X}}{\bar{X}}
+                   \;=\; \frac{\bar{Y}}{\bar{X}} - 1,
+\]
+in order to remove the scale (cm/cm $=$ no unit). The rest of the section
+consists of building a $100(1-\alpha)\%$ confidence interval for
+$\widehat{\Delta\%}$.
+
+A first, classical approach is \emph{Fieller's confidence interval}
+\cite{fieller1954}. Fieller's interval for $\Delta\%$ is
+\begin{equation}
+\resizebox{0.91\columnwidth}{!}{$\displaystyle
+\frac{1}{1-g}\!\left[
+\frac{\bar{Y}}{\bar{X}}-1
+\;\pm\;
+\frac{t_{r}(\alpha/2)}{\bar{X}}
+\sqrt{\,\frac{s_y^2}{m}
+      + \frac{\bar{Y}^2}{\bar{X}^2}\frac{s_x^2}{n}
+      - g\,\frac{s_y^2}{m}\,}
+\right]$}
+\label{eq:fieller}
+\end{equation}
+More precisely, let $t_r(\alpha)$ denote the quantile of order $(1-\alpha)$
+of Student's distribution with $r$ degrees of freedom. Define the quantity
+\begin{equation}
+g \;=\; \frac{s_x^2\; t_r^2(\alpha/2)}{n\,\bar{X}^2},
+\label{eq:fieller-g}
+\end{equation}
+where $s_x^2$ denotes the empirical variance of the sample and $\bar{X}$ its
+mean. Although this is the classical method for building confidence
+intervals for ratios, you will agree with me that it requires a considerable
+computational and estimation effort---just from the length of the formula,
+you barely managed to read it in full.
+
+A second, more interesting and more optimal approach, again developed by
+Microsoft, is to use the Delta Method together with the Edgeworth
+correction. Indeed, based on the expansion
+\begin{equation}
+\frac{\bar{Y}}{\bar{X}} - \frac{\mu_y}{\mu_x}
+\;\approx\;
+\frac{\bar{Y}}{\mu_x} \;-\; \frac{\mu_y\,\bar{X}}{\mu_x^{2}},
+\label{eq:taylor-ratio}
+\end{equation}
+which is simply the first-order Taylor expansion of the function
+$\bar{Y}/\bar{X}$ in the neighborhood of $\theta = (\mu_y,\mu_x)$---the
+derivation can be found in the note ``Approximations for Mean and Variance of
+a Ratio'' \cite{seltman-ratio}---we proceed as follows. For $i=1,\dots,n$,
+define
+\begin{equation}
+W_i \;=\; \frac{Y_i}{\mu_x} \;-\; \frac{\mu_y\,X_i}{\mu_x^{2}},
+\label{eq:w-def}
+\end{equation}
+where the $W_i$ are themselves i.i.d.\ observations. Consequently, we can
+rewrite the approximation as
+$\bar{Y}/\bar{X} - \mu_y/\mu_x \approx \frac{1}{n}\sum_{i=1}^{n} W_i$,
+which leads to a confidence interval based on the Delta Method:
+\begin{equation}
+\frac{\bar{Y}}{\bar{X}}
+\;\pm\;
+z_{\alpha/2}\;
+\frac{\widehat{\sigma}_{W}}{\sqrt{n}}.
+\label{eq:delta-ci}
+\end{equation}
+This expression is far more intuitive, and it acts as a reinforcement
+against the limits of Fieller: in the large-sample case, as
+$n \to \infty$, we have $t_{\alpha/2}(r) \to z_{\alpha/2}$, $g \to 0$, and
+$\mathrm{Var}(\bar{X}) \sim O(1/n)$. Moreover, the Delta Method can easily
+be extended to obtain a better approximation through the Edgeworth
+correction, which I will not detail in this article.
+
+Now we know how to estimate the variance and efficiently build confidence
+intervals using the Delta Method. It is also worth knowing that the Delta
+Method has other interesting applications, such as building confidence
+intervals for quantile metrics, efficiently handling missing values, and
+within-subject analysis, which are not covered in this article
+\cite{deng2018delta}. The logical next step is to learn how to reduce the
+variance of our indicators in order to increase the statistical power of our
+tests and detect small effects.

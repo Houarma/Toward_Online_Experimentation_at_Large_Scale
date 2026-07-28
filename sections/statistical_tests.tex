@@ -1,0 +1,125 @@
+\section{Choosing the Most Appropriate Statistical Test}
+\label{sec:statistical-tests}
+
+Do you remember this formula?
+\begin{equation}
+T \;=\;
+\frac{\bar{Y}^{(t)} - \bar{Y}^{(c)}}
+     {\sqrt{\mathrm{var}\!\big(\bar{Y}^{(t)} - \bar{Y}^{(c)}\big)}}.
+\label{eq:tstat-recall}
+\end{equation}
+Well, it is the formula of a classical two-sample t-test. But is it always
+the statistical test best suited to our situation? Are there others? Which
+one should we use? The remainder of this article focuses on these questions,
+providing answers with clear, simulated examples, without entering into
+rigorous mathematical derivations.
+
+To illustrate the importance of choosing the most appropriate statistical
+test, we start from an A/B-test example: suppose we want to test the
+performance of a new ad-targeting model. If our new model performs better,
+it will select and display more relevant ads, which will lead to an increase
+in the average number of clicks. Let us therefore define our very first
+metric, the average number of clicks per user:
+\begin{equation}
+\mathrm{AvgClicks}
+\;=\;
+\frac{1}{n}\sum_{i=1}^{n} \mathrm{clicks}_i.
+\label{eq:avg-clicks}
+\end{equation}
+Our task will be to test the hypothesis that this metric is the same in the
+control group and the treatment group:
+\begin{equation}
+H_0:\ \mu^{(t)} = \mu^{(c)}
+\qquad \text{vs.} \qquad
+H_1:\ \mu^{(t)} \neq \mu^{(c)}.
+\label{eq:hypotheses}
+\end{equation}
+In this first step, using simulated data, we highlight two statistical
+tests: the t-test and the Mann--Whitney test.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/ttest_vs_mannwhitney.png}
+  \caption{Simulated statistical power and false-positive-rate control of the
+  t-test and the Mann--Whitney test as the skewness of user views increases.}
+  \label{fig:ttest_vs_mannwhitney}
+\end{figure}
+
+You will notice in this illustration that when the skewness of views is
+high, the statistical power of the t-test is increasingly inferior to that
+of the Mann--Whitney test. This is explained by a strong violation of the
+normality assumption imposed by the t-test---an assumption that is
+necessary, but not sufficient, to invalidate the test, because if the test
+properly controls the false-positive rate, this normality assumption becomes
+a mere formality. But we also observe, unfortunately, that the higher the
+skewness, the more the t-test struggles to control the false-positive rate
+(FPR): this can be seen in the ``simulated p-value CDFs under $H_0$ (FPR)''
+panel, which under the best conditions should follow a straight diagonal
+line. Compared with the Mann--Whitney test, the t-test is more sensitive to
+strongly skewed data, but its advantage is that it remains simpler to
+implement in a distributed system than the Mann--Whitney test, because it
+requires less computation and lower network cost. You would reach
+practically the same revelations if, instead, there were strong skewness in
+the CTR. In conclusion: if your data exhibit strong skewness, it is
+advisable to use the Mann--Whitney test rather than a t-test; conversely, if
+the skewness is low, a t-test may prove more appropriate. Finally, if you
+are working with very large volumes of data, the computational complexity of
+the Mann--Whitney test can be a significant obstacle
+\cite{marshalkin2021guide}.
+
+\subsection{Tests on Global CTRs}
+\label{sec:global-ctr}
+
+In this part, instead of using the average number of clicks per user, we use
+a new metric far more widely used in A/B testing: the \emph{global CTR},
+defined by
+\begin{equation}
+\mathrm{CTR}_{\mathrm{global}}
+\;=\;
+\frac{\sum_{i=1}^{n} \mathrm{clicks}_i}
+     {\sum_{i=1}^{n} \mathrm{views}_i}.
+\label{eq:global-ctr}
+\end{equation}
+This metric is preferred in particular because the variance of the CTR is
+much lower, which generally makes statistical tests more powerful. But its
+analysis is considerably more complicated. We highlight four tests used to
+handle this metric, and compare them against a reference---the Mann--Whitney
+test---through the illustration below.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/ctr_tests_comparison.png}
+  \caption{Simulated comparison of Bucketization,
+Bootstrap, Linearization, and the Delta Method against the Mann--Whitney
+reference on the global CTR metric, under increasing user-level skewness}
+  \label{fig:ctr_tests_comparison}
+\end{figure}
+
+We observe in the figure that when the skewness of the user-level CTR is
+low, Bucketization, Bootstrap, Linearization, and the Delta Method deliver
+very similar performance---higher, moreover, than that of a Mann--Whitney
+test. But these four tests suffer greatly from user-level CTR skewness. What
+should be noted is that when the skewness concerns the \emph{views}, these
+four tests are very powerful, with only minor differences, as they resist as
+well as Mann--Whitney. Among these methods, however, the Bootstrap remains
+the most computationally greedy, because it requires resampling users many
+times, even when using tricks such as the Poisson Bootstrap. Bucketization,
+Linearization, and the Delta Method thus constitute an efficient alternative
+to that method. One should always be very careful when using these tests,
+and performing a sanity check via an A/A test (comparing the very same
+variant in both groups and verifying that the test properly controls the
+FPR, since we know the outcome of the test in advance) is indispensable
+\cite{marshalkin2021guide}.
+
+\subsection{Choosing the Statistical Test}
+\label{sec:choosing-test}
+
+As with the choice of the best variance reduction method, there is no
+miracle statistical test: you will have noticed that each test has its
+advantages as well as its drawbacks, and none is perfect in every reality.
+The choice will therefore depend on the distribution of your data, on
+whether you use a distributed system, and on whether you handle big data.
+For further details on the choice among the tests presented, you may consult
+the article ``Practitioner's Guide to Statistical Tests,'' written by Daniel
+Savenkov and Nikita Marshalkin \cite{marshalkin2021guide}, which is
+essential reading and from which I was able to draw a great many lessons.

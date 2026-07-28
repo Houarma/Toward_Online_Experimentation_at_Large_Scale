@@ -1,0 +1,375 @@
+\section{Variance Reduction Methods}
+\label{sec:variance-reduction}
+
+This part is without a doubt one of the most interesting of this article,
+because it will allow us to truly increase the sensitivity of our tests and
+enable us to detect subtle effects while reducing our sample sizes and the
+duration of our experiments. To better understand the importance of these
+methods, we must first lay down some mathematical prerequisites---do not be
+afraid, for I will accompany you step by step through this adventure,
+simplifying the notions without entering into difficult derivations.
+
+Let us first understand why reducing sample sizes and experiment durations
+is much more than an advantage for us. What we have long been taught in our
+statistics courses is that increasing sample size brings us closer to an
+accurate representation of the parameters of our population (the larger the
+sample, the more representative the estimates of the population parameters,
+by the Weak Law of Large Numbers). Unfortunately, companies run thousands of
+experiments every year, and we may lack enough units to build a sufficient
+sample for a new experiment, which slows down productivity and can have
+further consequences on revenue. There is also the matter of avoiding
+\emph{novelty effects}, which constitute a bias in our experiments: over a
+short period, our indicators can vary sharply simply because users are
+exposed to a new experience, and not necessarily because there is a genuine
+improvement, which can distort the analysis. It is therefore necessary to
+lengthen our experiments so that users become accustomed to the change,
+making the analysis more reliable. The real question is: how long must we
+wait---especially in a field where everything moves fast and where we want
+to stay at the heart of innovation? It would therefore be a great advantage
+for companies to run their tests with as few samples as possible and in less
+time, while preserving the significance of the tests. Let us now lay down
+the foundations that will accompany us throughout the rest of the article.
+
+\subsection{Terminology and Notation}
+\label{sec:terminology}
+
+Suppose there exist one or more variables correlated with the business
+metrics. These variables are measurable before the start of the experiment
+and independent of the different experiences offered in the cells of the
+experiment. As an example, a user's signup country is correlated with the
+probability that the user remains loyal to the platform, but does not depend
+on the experiences tested within the experiment. We call these variables
+\emph{covariates} and denote them by $X$. The two sampling schemes considered
+in this article are simple random sampling and stratified sampling. In
+stratified sampling, the covariates are used to divide the population into
+$K$ subpopulations called \emph{strata}. For example, since Netflix is
+available in 190 countries, we can divide the population of an experiment
+into 190 strata according to the ``signup country'' covariate
+\cite{xie2016netflix}.
+
+We now introduce the terminology and notation used throughout this article:
+
+\begin{itemize}
+  \item $Y$: the business metric;
+  \item $\mu = \mathbb{E}(Y)$: the population mean of the business metric;
+  \item $\mu_k$: the mean of the business metric for users in the $k$-th
+        stratum;
+  \item $\sigma^2 = \mathrm{Var}(Y)$: the population variance of the
+        business metric;
+  \item $\sigma_k^2$: the variance of the business metric for users in the
+        $k$-th stratum;
+  \item $p_k$: the proportion of the population in the $k$-th stratum;
+  \item $n_k$: the number of users from the $k$-th stratum in an
+        experimental cell;
+  \item $n$: the total number of users in a cell across all strata, i.e.,
+        $n = \sum_{k=1}^{K} n_k$;
+  \item $Y_{11},\dots,Y_{1n_1},\dots,Y_{K1},\dots,Y_{Kn_K}$: the values of
+        the business metric observed on a random sample of users (drawn
+        either by simple random sampling or by stratified sampling), where
+        $Y_{kj}$ denotes the value of the business metric of the $j$-th user
+        in the $k$-th stratum;
+  \item \emph{Effect size}: the difference between the mean of the metric in
+        the population under the experiment (test group) and the
+        corresponding mean in the control group.
+\end{itemize}
+
+We then define two estimates of the population mean. The first is the
+standard simple sample average, denoted $\bar{Y}$:
+\begin{equation}
+\bar{Y} \;=\; \frac{1}{n}\sum_{k=1}^{K}\sum_{j=1}^{n_k} Y_{kj}.
+\label{eq:simple-average}
+\end{equation}
+The second is a weighted average, denoted $\hat{Y}_{\mathrm{strat}}$:
+\begin{equation}
+\hat{Y}_{\mathrm{strat}} \;=\; \sum_{k=1}^{K} p_k\,\bar{Y}_k,
+\qquad
+\bar{Y}_k = \frac{1}{n_k}\sum_{j=1}^{n_k} Y_{kj}.
+\label{eq:weighted-average}
+\end{equation}
+Note that, under stratified sampling, the two estimates are identical.
+However, they are \emph{not} identical under simple random sampling. The
+subscript ``strat'' is used in the weighted-average estimate because it
+originates from stratified sampling. Throughout this article, we use
+$\mathbb{E}_{\mathrm{srs}}$ and $\mathbb{E}_{\mathrm{strat}}$ to denote the
+expectation of an estimate under simple random sampling and under stratified
+sampling, respectively. Likewise, we use $\mathrm{var}_{\mathrm{srs}}$ and
+$\mathrm{var}_{\mathrm{strat}}$ for the corresponding variances.
+
+\subsection{Statistical Inference in Controlled Experiments}
+\label{sec:inference}
+
+To begin, we briefly review statistical inference in controlled experiments.
+Suppose we wish to compare a test cell and a control cell in an experiment.
+Denote by $Y^{(t)}$ and $Y^{(c)}$ the performance metrics of the test cell
+and the control cell, respectively. We start from a pair of hypotheses: the
+null hypothesis is that $Y^{(t)}$ and $Y^{(c)}$ have the same mean, and the
+alternative hypothesis is that they do not. The sample size in experiments
+run at Netflix is at least in the thousands, so a classical two-sample
+t-test is applied to test these hypotheses \cite{xie2016netflix}. The t-test
+statistic is defined as
+\begin{equation}
+T \;=\;
+\frac{\bar{Y}^{(t)} - \bar{Y}^{(c)}}
+     {\sqrt{\mathrm{var}\!\big(\bar{Y}^{(t)} - \bar{Y}^{(c)}\big)}},
+\label{eq:tstat}
+\end{equation}
+where $\bar{Y}^{(t)}$ is an unbiased estimate of the population mean in the
+treatment group and $\bar{Y}^{(c)}$ an unbiased estimate of the population
+mean in the control group. Thus $\bar{Y}^{(t)} - \bar{Y}^{(c)}$ is an
+unbiased estimate of the effect size. In controlled experiments, variance
+reduction consists of reducing
+$\mathrm{var}(\bar{Y}^{(t)} - \bar{Y}^{(c)})$: the denominator then takes a
+small value, which increases the value of the t-statistic. We will therefore
+reject the null hypothesis more readily as the effect size
+$(\bar{Y}^{(t)} - \bar{Y}^{(c)})$ grows.
+
+Sampling in our controlled experiments is performed \emph{without}
+replacement, because a user cannot be assigned to two cells at the same time
+and the population is finite. But the CLT applies to sampling \emph{with}
+replacement, and there is dependence between the two groups: since the draw
+is made without replacement, the allocation of users is conditioned on
+whether they already belong to another group---hence a dependence. To
+overcome these problems, we use a statistical result that simply tells us
+that the smaller the sample size relative to the population size, the closer
+sampling without replacement is to sampling with replacement. Consequently,
+problem solved: in our experiments this is generally the case, so our means
+can indeed follow a normal distribution under the CLT, and the treatment and
+control groups can now be considered independent. Thus:
+\begin{equation}
+\mathrm{var}\big(\bar{Y}^{(t)} - \bar{Y}^{(c)}\big)
+\;=\;
+\mathrm{var}\big(\bar{Y}^{(t)}\big) + \mathrm{var}\big(\bar{Y}^{(c)}\big).
+\label{eq:var-additivity}
+\end{equation}
+We note here that, to reduce the variance of the effect, it suffices to
+reduce the variance within each group. In the remainder of the article, we
+review within-cell variance reduction techniques, ranging from
+\emph{at-assignment} techniques such as stratification to
+\emph{post-assignment} techniques such as post-stratification and CUPED
+(Controlled experiments Using Pre-Experimental Data).
+
+\subsection{Stratification}
+\label{sec:stratification}
+
+The basic idea of stratified sampling is to divide the population into
+strata, draw samples from each stratum independently, and then combine the
+samples from all strata to obtain an overall estimate. In stratified
+sampling, the sample size of the $k$-th stratum, $n_k$, is fixed for a given
+total sample size $n$, and these sizes are linked by the relationship
+\begin{equation}
+n_k \;=\; n\,p_k.
+\label{eq:nk-npk}
+\end{equation}
+We now derive some statistical properties of the estimator
+$\hat{Y}_{\mathrm{strat}}$ under stratified sampling. We first show that
+$\hat{Y}_{\mathrm{strat}}$ is unbiased under stratified sampling:
+\begin{equation}
+\mathbb{E}_{\mathrm{strat}}\big(\hat{Y}_{\mathrm{strat}}\big)
+= \sum_{k=1}^{K} p_k\,\mathbb{E}_{\mathrm{strat}}\big(\bar{Y}_k\big)
+= \sum_{k=1}^{K} p_k\,\mu_k
+= \mu.
+\label{eq:strat-unbiased}
+\end{equation}
+Second, the variance of the estimator $\hat{Y}_{\mathrm{strat}}$ under
+stratified sampling is
+\begin{equation}
+\mathrm{var}_{\mathrm{strat}}\big(\hat{Y}_{\mathrm{strat}}\big)
+\;=\;
+\frac{1}{n}\sum_{k=1}^{K} p_k\,\sigma_k^2.
+\label{eq:strat-variance}
+\end{equation}
+Having presented these properties, keep them preciously in hand for what
+follows. Let us now present the statistical properties of the estimator
+$\bar{Y}$ under simple random sampling (srs). This estimator is also
+unbiased, but with a different variance:
+\begin{equation}
+\mathrm{var}_{\mathrm{srs}}\big(\bar{Y}\big)
+\;=\;
+\frac{1}{n}\sum_{k=1}^{K} p_k\,\sigma_k^2
+\;+\;
+\frac{1}{n}\sum_{k=1}^{K} p_k\,(\mu_k - \mu)^2.
+\label{eq:srs-variance}
+\end{equation}
+
+Look at these two variances---what do you observe? To summarize the
+comparison between stratified sampling and simple random sampling: the
+estimates obtained with both sampling techniques are unbiased. However, the
+variance of the estimate under stratified sampling is smaller than under
+simple random sampling. Stratified sampling therefore reduces variance by
+eliminating the \emph{between-strata} variance. Fundamentally, this is
+because the mean of the activity indicator $\bar{Y}$ differs from one
+stratum to another. From a sampling point of view, stratified sampling
+eliminates the variation in sample size within each stratum for a given
+total sample size $n$, and thereby reduces the variance of the estimate. In
+other words, stratified sampling allows us to \emph{explain} part of the
+variance of our indicator, by telling us that the elements of our sample
+belong to strata and that these strata differ from one another.
+
+\subsection{Post-Stratification}
+\label{sec:post-stratification}
+
+Post-stratification is a \emph{post-assignment} variance reduction method,
+and its principle is very simple. Unlike stratification,
+post-stratification first proceeds by simple random sampling of the
+population, and only afterwards divides this sample into strata. To
+summarize: step~1, simple random sampling; step~2, stratification---hence
+the name \emph{post}-stratification. What, then, is the variance of our
+indicator in this case?
+\begin{equation}
+\mathrm{var}_{\mathrm{srs}}\big(\hat{Y}_{\mathrm{strat}}\big)
+=
+\frac{1}{n}\sum_{k=1}^{K} p_k \sigma_k^2
++
+\frac{1}{n^2}\sum_{k=1}^{K} (1-p_k)\,\sigma_k^2
++
+o\!\Big(\frac{1}{n^2}\Big).
+\label{eq:post-strat-variance}
+\end{equation}
+The variance is computed under simple random sampling because of step~1,
+while using the weighted mean valid under stratified sampling because of
+step~2; I spare you the derivation. There is also a remarkable result when
+$n$ is sufficiently large:
+\begin{equation}
+\mathrm{var}_{\mathrm{strat}}\big(\hat{Y}_{\mathrm{strat}}\big)
+=
+\mathrm{var}_{\mathrm{srs}}\big(\hat{Y}_{\mathrm{strat}}\big)
++ O\!\Big(\frac{1}{n^{2}}\Big)
+=
+\mathrm{var}_{\mathrm{srs}}\big(\bar{Y}\big)
++ O\!\Big(\frac{1}{n}\Big).
+\label{eq:orders}
+\end{equation}
+This result allows us to conclude---if you have not already noticed---that
+\begin{equation}
+\mathrm{var}_{\mathrm{strat}}\big(\hat{Y}_{\mathrm{strat}}\big)
+\;\le\;
+\mathrm{var}_{\mathrm{srs}}\big(\hat{Y}_{\mathrm{strat}}\big)
+\;\le\;
+\mathrm{var}_{\mathrm{srs}}\big(\bar{Y}\big).
+\label{eq:variance-ordering}
+\end{equation}
+This result shows that stratification reduces variance better than
+post-stratification, which in turn reduces variance better than simple
+random sampling. We will see later in the article which one to choose
+depending on the situation.
+
+\subsection{CUPED}
+\label{sec:cuped}
+
+Another variance reduction technique relies on \emph{control variates}. The
+control variates here can be viewed as covariates: information collected
+before our experiment or treatment and not influenced by the experiment
+itself (in other words, its value does not change during the experimental
+phase); these covariates can also be used to build strata (e.g., users'
+nationality). The authors name this technique ``CUPED'' (Controlled
+experiments Utilizing Pre-Experiment Data) in their paper ``Improving the
+Sensitivity of Online Controlled Experiments by Utilizing Pre-Experiment
+Data'' \cite{deng2013cuped}, because the control variates they use are based
+on pre-experiment data (e.g., values of the very same metric collected
+before the experiment was launched---say, the number of clicks on the
+current button by users one week before the test). CUPED is also a
+post-assignment variance reduction technique, because it introduces an
+adjustment that takes place after assignment.
+
+We now briefly review how CUPED works. Suppose the pre-experiment data $X$
+constitutes a one-dimensional control variate. In CUPED, instead of
+considering the business metric $Y$, we consider a new metric defined as
+\begin{equation}
+Y_{\mathrm{CUPED}} \;=\; Y - \theta X.
+\label{eq:cuped-def}
+\end{equation}
+After redefining the metric, we must determine the parameter $\theta$; but
+first, let us determine the variance of this new indicator:
+\begin{equation}
+\resizebox{0.91\columnwidth}{!}{$\displaystyle
+\mathrm{var}_{\mathrm{srs}}\big(Y_{\mathrm{CUPED}}\big)
+=
+\mathrm{var}_{\mathrm{srs}}(Y)
++ \theta^2\,\mathrm{var}_{\mathrm{srs}}(X)
+- 2\theta\,\mathrm{cov}_{\mathrm{srs}}(X,Y)$},
+\label{eq:cuped-variance}
+\end{equation}
+where $\mathrm{cov}_{\mathrm{srs}}(X,Y)$ denotes the covariance between $X$
+and $Y$ under a simple-random-sampling design. An elementary calculation
+shows that the variance of $Y_{\mathrm{CUPED}}$ is minimized when the
+adjustment coefficient $\theta$ is chosen as
+\begin{equation}
+\theta^{\ast}
+\;=\;
+\frac{\mathrm{cov}_{\mathrm{srs}}(X,Y)}{\mathrm{var}_{\mathrm{srs}}(X)}.
+\label{eq:cuped-theta}
+\end{equation}
+This value corresponds to the linear-regression coefficient of $Y$ on $X$,
+and yields the smallest possible variance for the CUPED estimator.
+Consequently, the variance becomes
+\begin{equation}
+\mathrm{var}_{\mathrm{srs}}\big(Y_{\mathrm{CUPED}}\big)_{\min}
+\;=\;
+\mathrm{var}_{\mathrm{srs}}(Y)\,\big(1-\rho^2\big),
+\label{eq:cuped-min}
+\end{equation}
+where $\rho$ is the Pearson correlation between $X$ and $Y$. When $\rho$
+tends to $1$---that is, when the covariates are strongly correlated with our
+business metric $Y$---the variance decreases. In effect, CUPED reduces
+variance by removing the \emph{natural} variance of our indicator. As an
+example, the most active users will remain active even during our
+experiment, and the less active ones will generally remain less active
+during the experiment---and unfortunately, if there is an improvement among
+the less active users, we will struggle to detect it. CUPED will therefore
+remove this natural difference between our users, putting them practically
+on an equal footing during the experiment while shrinking the large natural
+gap that exists between them. We thereby increase the probability of
+detecting an improvement in our indicators. CUPED achieves performance close
+to that of stratification, and it has been shown that when the covariates
+are categorical variables (e.g., nationality), CUPED reduces variance to the
+same extent as stratification \cite{deng2013cuped, xie2016netflix}.
+
+\subsection{Limitations and Choosing the Best Method}
+\label{sec:limitations}
+
+Stratification is the best variance reducer, but its implementation can be
+problematic. First, it requires knowing the \emph{exact} proportion $p_k$ of
+the strata in the population, which can be complicated on big data.
+Moreover, in a paper entitled ``Improving the Sensitivity of Online
+Controlled Experiments: Case Studies at Netflix'' \cite{xie2016netflix}, it
+is reported that stratification is less effective in distributed systems,
+because it introduces bias as the number of machines used to perform the
+assignment increases; it nevertheless remains effective on a single machine.
+In that case, one should opt for post-assignment methods---CUPED in
+particular---but unfortunately some experiments simply do not have
+pre-experiment data, making its implementation impossible. That leaves us
+with post-stratification, which, however, inherits the drawbacks of simple
+random sampling while enjoying the advantages of stratification. Indeed, in
+stratification, the proportion $p_k$ of each stratum is fixed, because the
+method requires exact knowledge of the population proportion $p_k$, and we
+sample so as to preserve that same proportion in the sample (e.g., if the
+population contains 40\% Moroccans, then the sample must also contain 40\%
+Moroccans). By contrast, in post-stratification the sample may contain
+proportions different from those of the population (even null proportions),
+because of simple random sampling, and these proportions may vary from one
+sample to another. Although the variance derivation is of theoretical
+interest only, in practice one must have a mechanism to estimate the mean
+for strata that contain no observation in a cell. One solution is to pool or
+merge similar strata. This can be a practical problem for
+post-stratification. Therefore, there is no single best choice of variance
+reduction method: everything depends on your situation, and you should make
+a choice by trade-off.
+
+\subsection{CUPAC (Control Using Predictions As Covariates)}
+\label{sec:cupac}
+
+CUPAC is a variance reduction method inspired by CUPED and developed by
+DoorDash (an American food-delivery company) with the goal of improving the
+experimental power of their ASAP indicator through Control Using Predictions
+As Covariates (CUPAC)---which is, incidentally, the title of their article
+written by Jeff Li \cite{li2020cupac}. Instead of using pre-experiment data
+directly, this method uses the output of a machine-learning model as the
+covariate. In other words, CUPAC uses pre-experiment data to build a model
+of the outcome variable $Y$ from observation-level features, and the model's
+outputs replace the pre-experiment data used in CUPED. It turns out that, on
+average, CUPAC enables a reduction of nearly 40\% in test duration relative
+to the baseline, and an improvement of 15--20\% over the other control
+methods \cite{li2020cupac}. This is a brief opening onto this method; since
+it is based on machine learning, it can capture the complex relationships
+among multiple factors. As Jeff Li emphasizes, in nature, non-linearities
+and complex dependencies are not the exception but the rule.
