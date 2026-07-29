@@ -198,11 +198,16 @@ rewrite the approximation as
 $\bar{Y}/\bar{X} - \mu_y/\mu_x \approx \frac{1}{n}\sum_{i=1}^{n} W_i$,
 which leads to a confidence interval based on the Delta Method:
 \begin{equation}
-\frac{\bar{Y}}{\bar{X}}
-\;\pm\;
-z_{\alpha/2}\;
-\frac{\widehat{\sigma}_{W}}{\sqrt{n}}.
-\label{eq:delta-ci}
+\frac{\bar{Y}}{\bar{X}}-1
+\pm
+\frac{z_{\alpha/2}}{\sqrt{n}\,\bar{X}}
+\sqrt{
+s_y^2
+-
+2\frac{\bar{Y}}{\bar{X}}\,s_{xy}
++
+\frac{\bar{Y}^{2}}{\bar{X}^{2}}\,s_x^2
+}
 \end{equation}
 This expression is far more intuitive, and it acts as a reinforcement
 against the limits of Fieller: in the large-sample case, as
