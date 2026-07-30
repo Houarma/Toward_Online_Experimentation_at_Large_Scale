@@ -179,10 +179,14 @@ A second, more interesting and more optimal approach, again developed by
 Microsoft, is to use the Delta Method together with the Edgeworth
 correction. Indeed, based on the expansion
 \begin{equation}
-\frac{\bar{Y}}{\bar{X}} - \frac{\mu_y}{\mu_x}
-\;\approx\;
-\frac{\bar{Y}}{\mu_x} \;-\; \frac{\mu_y\,\bar{X}}{\mu_x^{2}},
-\label{eq:taylor-ratio}
+\frac{\bar{Y}}{\bar{X}}
+-
+\frac{\mu_y}{\mu_x}
+\approx
+\frac{1}{\mu_x}\left(\bar{Y}-\mu_y\right)
+-
+\frac{\mu_y}{\mu_x^2}\left(\bar{X}-\mu_x\right)
+\tag{9}
 \end{equation}
 which is simply the first-order Taylor expansion of the function
 $\bar{Y}/\bar{X}$ in the neighborhood of $\theta = (\mu_y,\mu_x)$---the
